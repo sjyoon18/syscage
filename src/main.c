@@ -19,12 +19,10 @@ int main(int argc, char *argv[]) {
     }
 
     if (child_pid == 0) {
-        printf("Child: PID = %ld, parent PID = %ld\n",
-            (long)getpid(),
-            (long)getppid()
-        );
+        execvp(argv[1], &argv[1]);
+        perror("execvp");
 
-        return EXIT_SUCCESS;
+        _exit(127);
     }
 
     printf("Parent: PID = %ld, created child PID = %ld\n",
@@ -61,14 +59,13 @@ int main(int argc, char *argv[]) {
         int signal_number = WTERMSIG(child_status);
 
         fprintf(stderr,
-            "Child %ld terminated by signal %d\n",
+                "Child %ld terminated by signal %d\n",
                 (long)child_pid,
                 signal_number
         );
 
         return 128 + signal_number;
     }
-
 
     fprintf(stderr, "Child %ld ended in an unexpected state\n",
         (long)child_pid
