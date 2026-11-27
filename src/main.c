@@ -1,5 +1,9 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+#include <unistd.h>
+#include <errno.h>
 
 int main(int argc, char *argv[]) {
     if (argc < 2) {
@@ -7,7 +11,68 @@ int main(int argc, char *argv[]) {
         return EXIT_FAILURE;
     }
 
+    pid_t child_pid = fork();
+    if (child_pid == -1) {
+        perror("fork");
+
+        return EXIT_FAILURE;
+    }
+
+    if (child_pid == 0) {
+        printf("Child: PID = %ld, parent PID = %ld\n",
+            (long)getpid(),
+            (long)getppid()
+        );
+
+        return EXIT_SUCCESS;
+    }
+
+    printf("Parent: PID = %ld, created child PID = %ld\n",
+        (long)getpid(),
+        (long)child_pid
+    );
     printf("Target program: %s\n", argv[1]);
 
-    return EXIT_SUCCESS;
+    int child_status = 0;
+    pid_t wait_result;
+
+    do {
+        wait_result = waitpid(child_pid, &child_status, 0);
+    } while (wait_result == -1 && errno == EINTR);
+
+    if (wait_result == -1) {
+        perror("waitpid");
+
+        return EXIT_FAILURE;
+    }
+
+    if (WIFEXITED(child_status)) {
+        int exit_status = WEXITSTATUS(child_status);
+
+        printf("Child %ld exited with status %d\n",
+            (long)child_pid,
+            exit_status
+        );
+
+        return exit_status;
+    }
+
+    if (WIFSIGNALED(child_status)) {
+        int signal_number = WTERMSIG(child_status);
+
+        fprintf(stderr,
+            "Child %ld terminated by signal %d\n",
+                (long)child_pid,
+                signal_number
+        );
+
+        return 128 + signal_number;
+    }
+
+
+    fprintf(stderr, "Child %ld ended in an unexpected state\n",
+        (long)child_pid
+    );
+
+    return EXIT_FAILURE;
 }
