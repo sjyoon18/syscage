@@ -4,6 +4,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 #include <errno.h>
+#include <limits.h>
 
 int main(int argc, char *argv[]) {
     if (argc < 2) {
@@ -19,9 +20,18 @@ int main(int argc, char *argv[]) {
     }
 
     if (child_pid == 0) {
-        execvp(argv[1], &argv[1]);
-        perror("execvp");
+        if (close_range(
+            STDERR_FILENO + 1,
+            UINT_MAX,
+            0
+        ) == -1) {
+            perror("close_range");
+            _exit(125);
+        }
 
+        execvp(argv[1], &argv[1]);
+
+        perror("execvp");
         _exit(127);
     }
 
