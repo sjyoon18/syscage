@@ -5,6 +5,7 @@
 #include <unistd.h>
 #include <errno.h>
 #include <limits.h>
+#include <sys/prctl.h>
 
 int main(int argc, char *argv[]) {
     if (argc < 2) {
@@ -26,6 +27,17 @@ int main(int argc, char *argv[]) {
             0
         ) == -1) {
             perror("close_range");
+            _exit(125);
+        }
+
+        if (prctl(
+                PR_SET_NO_NEW_PRIVS,
+                1,
+                0,
+                0,
+                0
+            ) == -1) {
+            perror("prctl(PR_SET_NO_NEW_PRIVS)");
             _exit(125);
         }
 
