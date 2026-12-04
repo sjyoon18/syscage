@@ -1,9 +1,9 @@
 CC = cc
-CPPFLAGS = -D_GNU_SOURCE
+CPPFLAGS = -D_GNU_SOURCE -Iinclude
 CFLAGS = -std=c11 -Wall -Wextra -Wpedantic -g
 
-syscage: src/main.c
-	$(CC) $(CPPFLAGS) $(CFLAGS) src/main.c -o syscage
+syscage: src/main.c src/sandbox.c include/sandbox.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) -Iinclude src/main.c src/sandbox.c -o syscage
 
 .PHONY: clean
 

@@ -1,12 +1,11 @@
+#include "sandbox.h"
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
 #include <errno.h>
-#include <limits.h>
-#include <sys/prctl.h>
-#include <sys/resource.h>
 
 int main(int argc, char *argv[]) {
     if (argc < 2) {
@@ -22,33 +21,7 @@ int main(int argc, char *argv[]) {
     }
 
     if (child_pid == 0) {
-        if (close_range(
-            STDERR_FILENO + 1,
-            UINT_MAX,
-            0
-        ) == -1) {
-            perror("close_range");
-            _exit(125);
-        }
-
-        if (prctl(
-                PR_SET_NO_NEW_PRIVS,
-                1,
-                0,
-                0,
-                0
-            ) == -1) {
-            perror("prctl(PR_SET_NO_NEW_PRIVS)");
-            _exit(125);
-        }
-
-        struct rlimit cpu_limit = {
-            .rlim_cur = 1,
-            .rlim_max = 2
-        };
-
-        if (setrlimit(RLIMIT_CPU, &cpu_limit) == -1) {
-            perror("setrlimit(RLIMIT_CPU)");
+        if (sandbox_apply() == -1) {
             _exit(125);
         }
 
