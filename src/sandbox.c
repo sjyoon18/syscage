@@ -6,6 +6,9 @@
 #include <sys/resource.h>
 #include <unistd.h>
 
+#define MEMORY_LIMIT_BYTES \
+    (64ULL * 1024ULL * 1024ULL)
+
 int sandbox_apply(void) {
     if (close_range(
             STDERR_FILENO + 1,
@@ -34,6 +37,16 @@ int sandbox_apply(void) {
 
     if (setrlimit(RLIMIT_CPU, &cpu_limit) == -1) {
         perror("setrlimit(RLIMIT_CPU)");
+        return -1;
+    }
+
+    struct rlimit memory_limit = {
+        .rlim_cur = MEMORY_LIMIT_BYTES,
+        .rlim_max = MEMORY_LIMIT_BYTES
+    };
+
+    if (setrlimit(RLIMIT_AS, &memory_limit) == -1) {
+        perror("setrlimit(RLIMIT_AS)");
         return -1;
     }
     

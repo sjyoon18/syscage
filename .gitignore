@@ -1,3 +1,4 @@
 /syscage
+/memory_probe
 *.o
 *.d
