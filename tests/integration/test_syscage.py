@@ -4,13 +4,18 @@ import re
 import os
 
 
-def run_syscage(arguments, pass_fds=()):
+def run_syscage(
+    arguments,
+    pass_fds=(),
+    environment=None
+):
     return subprocess.run(
         ["./syscage", *arguments],
         capture_output=True,
         text=True,
         timeout=10,
-        pass_fds=pass_fds
+        pass_fds=pass_fds,
+        env=environment
     )
 
 
@@ -133,6 +138,48 @@ def main():
     require(
         "terminated by signal 24" in cpu_result.stderr,
         "SIGXCPU termination was not reported"
+    )
+
+    secret_environment = os.environ.copy()
+    secret_environment["SYSCAGE_TEST_SECRET"] = "visible"
+
+    environment_result = run_syscage(
+        ["/usr/bin/env"],
+        environment=secret_environment
+    )
+
+    require(
+        environment_result.returncode == 0,
+        "environment inspection failed"
+    )
+
+    environment_lines = environment_result.stdout.splitlines()
+
+    require(
+        "SYSCAGE_TEST_SECRET-visible" not in environment_lines,
+        "target inherited the test secret"
+    )
+    require(
+        "PATH=/usr/bin:/bin" in environment_lines,
+        "controlled PATH was not installed"
+    )
+    require(
+        "LANG=C" in environment_lines,
+        "controlled LANG was not installed"
+    )
+
+    path_result = run_syscage([
+        "echo",
+        "controlled-path"
+    ])
+
+    require(
+        path_result.returncode == 0,
+        "controlled PATH lookup failed"
+    )
+    require(
+        "controlled-path\n" in path_result.stdout,
+        "PATH-resolved target output was not observed"
     )
 
     print("All SysCage integration tests passed.")

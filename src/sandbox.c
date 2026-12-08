@@ -5,9 +5,37 @@
 #include <sys/prctl.h>
 #include <sys/resource.h>
 #include <unistd.h>
+#include <stdlib.h>
 
 #define MEMORY_LIMIT_BYTES \
     (64ULL * 1024ULL * 1024ULL)
+
+static int sanitize_environment(void) {
+    if (clearenv() == -1) {
+        perror("clearenv");
+        return -1;
+    }
+
+    if (setenv(
+            "PATH",
+            "/usr/bin:/bin",
+            1
+        ) == -1) {
+        perror("setenv(PATH)");
+        return -1;
+    }
+
+    if (setenv(
+            "LANG",
+            "C",
+            1
+        ) == -1) {
+        perror("setenv(LANG)");
+        return -1;
+    }
+
+    return 0;
+}
 
 int sandbox_apply(void) {
     if (close_range(
@@ -17,6 +45,10 @@ int sandbox_apply(void) {
         ) == -1) {
             perror("close_range");
             return -1;
+    }
+
+    if (sanitize_environment() == -1) {
+        return -1;
     }
 
     if (prctl(
