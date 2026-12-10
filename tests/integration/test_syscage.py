@@ -182,6 +182,21 @@ def main():
         "PATH-resolved target output was not observed"
     )
 
+    timeout_result = run_syscage([
+        "/bin/sleep",
+        "5"
+    ])
+
+    require(
+        timeout_result.returncode == 124,
+        "wall-clock timeout did not return status 124"
+    )
+    require(
+        "exceeded the wall-clock limit"
+        in timeout_result.stderr,
+        "wall-clock timeout diagnostic was not observed"
+    )
+
     print("All SysCage integration tests passed.")
     return 0
 
